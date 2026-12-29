@@ -1,4 +1,5 @@
 ---
+// Tags as part of a sentence: "on testing, playwright and automation".
 import { tagSlug } from '../lib';
 
 interface Props {
@@ -6,31 +7,7 @@ interface Props {
 }
 
 const { tags } = Astro.props;
+const before = (i: number) => (i === 0 ? ', on ' : i === tags.length - 1 ? ' and ' : ', ');
 ---
 
-{
-  tags.length > 0 && (
-    <ul class="tags">
-      {tags.map((tag) => (
-        <li><a class="tag" href={`/blog/tags/${tagSlug(tag)}/`}>{tag}</a></li>
-      ))}
-    </ul>
-  )
-}
-
-<style>
-  .tags {
-    list-style: none;
-    padding: 0;
-    margin: 0;
-    display: flex;
-    flex-wrap: wrap;
-    gap: 0.25rem 0.5rem;
-  }
-  .tags li + li::before {
-    content: '·';
-    margin-right: 0.5rem;
-    color: var(--muted);
-    font-size: 0.8rem;
-  }
-</style>
+{tags.map((tag, i) => <Fragment>{before(i)}<a href={`/blog/tags/${tagSlug(tag)}/`}>{tag.replaceAll('-', ' ')}</a></Fragment>)}
