@@ -2,6 +2,7 @@
 @import '@fontsource/fira-sans/400-italic.css';
 @import '@fontsource/fira-sans/500.css';
 @import '@fontsource/fira-mono/400.css';
+@import '@fontsource/literata/400.css';
 @import '@fontsource/merriweather/300.css';
 @import '@fontsource/merriweather/400.css';
 @import '@fontsource/merriweather/400-italic.css';
@@ -49,6 +50,7 @@
   --serif: Charter, 'Bitstream Charter', 'Sitka Text', Cambria, Georgia, serif;
   --mono: 'Fira Mono', ui-monospace, Menlo, monospace;
   --display: 'Merriweather', var(--serif);
+  --title: 'Literata', var(--serif);
   --measure: 52rem;
   /* Two different tiles at unrelated sizes, blended, so the texture never visibly repeats. */
   --paper: url('/paper-light-a.webp') 0 0 / 523px, url('/paper-light-b.webp') 211px 97px / 811px;
@@ -229,6 +231,7 @@ body { overflow-x: clip; }
   padding: 0.35rem 0;
 }
 .posts a { text-decoration: none; }
+.posts a:not(.date) { font-family: var(--title); font-size: 1.08rem; line-height: 1.45; letter-spacing: -0.015em; }
 .posts a:hover {
   text-decoration: underline;
   text-decoration-color: var(--muted);
@@ -237,14 +240,6 @@ body { overflow-x: clip; }
   .posts li { grid-template-columns: 1fr; gap: 0; padding: 0.5rem 0; }
 }
 .posts time { white-space: nowrap; }
-
-/* Tags */
-.tag {
-  font-size: 0.8rem;
-  color: var(--muted);
-  text-decoration: none;
-}
-.tag:hover { color: var(--accent); }
 
 /* Prose */
 .prose {
@@ -258,9 +253,9 @@ body { overflow-x: clip; }
 .prose th, .prose td { padding: 0.4em 0.8em; border-bottom: 1px solid var(--rule); text-align: left; }
 .prose iframe, .prose video { max-width: 100%; }
 .prose p, .prose ul, .prose ol, .prose blockquote, .prose pre { margin: 0 0 1.25em; }
-.prose h2, .prose h3 { font-family: var(--sans); font-weight: 500; letter-spacing: -0.01em; }
-.prose h2 { font-size: 1.25rem; margin: 2.25em 0 0.6em; }
-.prose h3 { font-size: 1.1rem; margin: 2em 0 0.5em; }
+.prose h2, .prose h3 { font-family: var(--title); font-weight: 400; letter-spacing: -0.015em; }
+.prose h2 { font-size: 1.4rem; margin: 2.25em 0 0.6em; }
+.prose h3 { font-size: 1.2rem; margin: 2em 0 0.5em; }
 .prose a { text-decoration-color: var(--muted); }
 .prose a:hover { text-decoration-color: var(--accent); }
 .prose blockquote {
