@@ -1,0 +1,13 @@
+---
+// Round status mark: passed, failed or not reached.
+interface Props {
+  state: 'pass' | 'fail' | 'skip';
+}
+const { state } = Astro.props;
+---
+
+<svg class="mark" width="20" height="20" viewBox="0 0 16 16" aria-hidden="true">
+  <circle cx="8" cy="8" r="7" style={{ pass: 'fill:var(--green);stroke:none', fail: 'fill:var(--orange);stroke:none', skip: 'stroke:var(--line);stroke-width:1.4' }[state]}></circle>
+  {state === 'pass' && <path d="M4.9 8.3l2.2 2.2 4-4.6"></path>}
+  {state === 'fail' && <path d="M5.7 5.7l4.6 4.6M10.3 5.7l-4.6 4.6"></path>}
+</svg>

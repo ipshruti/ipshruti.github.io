@@ -12,7 +12,7 @@ const { caption, pace = 900 } = Astro.props;
 ---
 
 <figure class="fig" data-pace={pace}>
-  <slot />
+  <div class="stage"><slot /></div>
   <figcaption>
     <span>{caption}</span>
     <button type="button">
@@ -67,31 +67,39 @@ const { caption, pace = 900 } = Astro.props;
 
 <style is:global>
   .fig {
-    --blue: light-dark(#4a5fa8, #7f93dc);
-    --orange: light-dark(#c4622d, #d9793f);
-    --on-colour: light-dark(#ffffff, #161514);
-    --card: light-dark(#fffdf9, #262422);
-    --soft: color-mix(in srgb, var(--ink) 74%, var(--bg));
+    --stage: light-dark(#f4f2ee, #1b1a18);
+    --card: light-dark(#ffffff, #292725);
+    --blue: light-dark(#2f6be6, #3a74ec);
+    --tint: color-mix(in srgb, var(--blue) 13%, var(--card));
+    --green: light-dark(#1f9d55, #2fae66);
+    --orange: light-dark(#d9572a, #e8703f);
+    --soft: color-mix(in srgb, var(--ink) 68%, var(--bg));
+    --line: color-mix(in srgb, var(--ink) 26%, transparent);
+    --lift: 0 0 0 0.5px light-dark(rgb(0 0 0 / 0.12), rgb(255 255 255 / 0.14)), 0 2px 6px -2px rgb(0 0 0 / 0.1);
+    --glide: cubic-bezier(0.3, 0.8, 0.25, 1);
     margin: 2.25em 0;
-    padding: 1.6rem 1.5rem 1.1rem;
-    border-radius: 6px;
-    background: var(--code-bg);
-    font-family: var(--sans);
-    font-size: 0.85rem;
-    line-height: 1.45;
+    font: 500 0.85rem/1.4 var(--sans);
   }
-  .prose .fig :is(p, ul, ol) { margin: 0; padding: 0; list-style: none; }
+  .prose .fig :is(p, ul, ol, li, img) { margin: 0; padding: 0; list-style: none; }
+  .fig .stage {
+    position: relative;
+    padding: 1.8rem;
+    border-radius: 18px;
+    background:
+      linear-gradient(color-mix(in srgb, var(--ink) 5%, transparent) 1px, transparent 0) 0 -1px / 16px 16px,
+      linear-gradient(90deg, color-mix(in srgb, var(--ink) 5%, transparent) 1px, transparent 0) -1px 0 / 16px 16px,
+      var(--stage);
+  }
+  .fig .card { border-radius: 16px; background: var(--card); box-shadow: var(--lift); }
+  .fig .mark { flex: none; display: block; fill: none; stroke: #fff; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
   .fig figcaption {
     display: flex;
     justify-content: space-between;
     align-items: center;
     gap: 1.5rem;
-    margin-top: 1.4rem;
-    padding-top: 0.9rem;
-    border-top: 1px solid var(--rule);
-    font-family: var(--display);
-    font-size: 0.82rem;
-    line-height: 1.6;
+    margin-top: 0.8rem;
+    padding-left: 0.2rem;
+    font-weight: 400;
     color: var(--soft);
   }
   .fig button {
@@ -99,21 +107,20 @@ const { caption, pace = 900 } = Astro.props;
     display: inline-flex;
     align-items: center;
     gap: 0.5rem;
-    padding: 0.5rem 0.95rem;
-    border: 1px solid color-mix(in srgb, var(--ink) 28%, transparent);
-    border-radius: 6px;
+    padding: 0.55rem 1rem;
+    border: 0;
+    border-radius: 12px;
     background: var(--card);
+    box-shadow: var(--lift);
     color: var(--ink);
     font: 500 0.82rem/1.2 var(--sans);
     cursor: pointer;
-    transition: border-color 0.15s, background-color 0.15s;
+    transition: background-color 0.15s, color 0.15s, transform 0.15s;
   }
-  .fig button:hover { border-color: var(--ink); background: var(--bg); }
-  .fig button:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+  .fig button:hover { background: var(--tint); }
+  .fig button:active { transform: scale(0.96); }
+  .fig button:focus-visible { outline: 2px solid var(--blue); outline-offset: 2px; }
   .fig.rewind * { transition: none !important; }
   @media (prefers-reduced-motion: reduce) { .fig * { transition: none !important; } }
-  @media (max-width: 600px) {
-    .fig { padding: 1.2rem 1rem 1rem; }
-    .fig figcaption { gap: 1rem; }
-  }
+  @media (max-width: 760px) { .fig .stage { padding: 1rem; } }
 </style>

@@ -1,6 +1,8 @@
 ---
 // The same red result from two scripts: one is broken, one found the bug.
+// Each has a small basket screen that shows how far the script really got.
 import Figure from './Figure.astro';
+import Mark from './Mark.astro';
 
 const runs = [
   {
@@ -19,21 +21,25 @@ const runs = [
 const words = { pass: 'passed', fail: 'failed', skip: 'never ran' };
 ---
 
-<Figure caption="Both scripts fail. Only one has proved anything." pace={800}>
+<Figure caption="Both scripts fail. Only one has proved anything." pace={900}>
   <div class="runs">
-    {runs.map((run) => (
-      <div class="run">
+    {runs.map((run, r) => (
+      <div class="card run">
         <p class="name">{run.name}</p>
+        <div class="basket" aria-hidden="true">
+          <p class="field">
+            <span class="hint">Discount code</span>
+            {r === 1 && <span class="typed on" data-at="2">SAVE10</span>}
+            {r === 1 && <span class="applied on" data-at="3">applied</span>}
+          </p>
+          <p class="total">Total <span>£50.00{r === 1 && <i class="on" data-at="4"></i>}</span></p>
+        </div>
         <ol>
           {run.steps.map(([label, state], i) => (
             <li class:list={[state, 'on']} data-at={i + 1}>
-              <svg width="18" height="18" viewBox="0 0 16 16" aria-hidden="true">
-                <circle class="ring" cx="8" cy="8" r="7"></circle>
-                {state === 'pass' && <path d="M4.6 8.3l2.3 2.3 4.5-5"></path>}
-                {state === 'fail' && <path d="M5.3 5.3l5.4 5.4M10.7 5.3l-5.4 5.4"></path>}
-              </svg>
+              <span class="state"><Mark state="skip" />{state !== 'skip' && <span class="end"><Mark state={state} /></span>}</span>
               <span>{label}</span>
-              <em class={state === 'fail' ? undefined : 'unseen'}>{words[state]}</em>
+              <em>{words[state]}</em>
             </li>
           ))}
         </ol>
@@ -44,40 +50,33 @@ const words = { pass: 'passed', fail: 'failed', skip: 'never ran' };
 </Figure>
 
 <style>
-  .runs { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); padding: 0.4rem 0 0.6rem; }
-  .run { display: flex; flex-direction: column; padding-right: 2.4rem; }
-  .run + .run { padding: 0 0 0 2.4rem; border-left: 1px solid var(--rule); }
+  .runs { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1.2rem; }
+  .run { display: flex; flex-direction: column; padding: 1.2rem 1.3rem 1.3rem; }
   .name { color: var(--soft); }
-  ol { margin: 0.9rem 0 2rem !important; font-family: var(--display); font-size: 0.95rem; }
-  li { display: flex; align-items: center; gap: 0.85rem; padding: 0.42rem 0; }
-  .skip span { color: var(--soft); }
-  em { font: 500 0.82rem var(--sans); color: light-dark(#a94f20, #e58f58); }
-  /* The icon says it on screen; the word is there for screen readers. */
-  .unseen { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
-  svg { flex: none; fill: none; stroke: var(--on-colour); stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
-  .ring { stroke: none; }
-  .pass .ring { fill: var(--blue); }
-  .fail .ring { fill: var(--orange); }
-  .skip .ring { stroke: var(--muted); stroke-width: 1.2; stroke-dasharray: 2.4 2.6; }
-  li svg, em { transition: opacity 0.25s, transform 0.25s; }
-  li:not(.on) svg { opacity: 0; transform: scale(0.6); }
+  .basket { margin: 0.8rem 0 1.1rem; padding: 0.7rem; border-radius: 12px; background: color-mix(in srgb, var(--ink) 5%, var(--card)); }
+  .field { position: relative; display: flex; align-items: center; height: 2.3rem; padding: 0 0.8rem !important; border-radius: 10px; background: var(--card); box-shadow: var(--lift); }
+  .hint { color: var(--soft); font-weight: 400; }
+  .hint:has(+ .on) { opacity: 0; }
+  .typed { position: absolute; left: 0.8rem; clip-path: inset(0); transition: clip-path 0.5s steps(6); }
+  .typed:not(.on) { clip-path: inset(0 100% 0 0); }
+  .applied { margin-left: auto; padding: 0.1rem 0.55rem; border-radius: 7px; background: color-mix(in srgb, var(--green) 15%, var(--card)); color: light-dark(#14713b, #6fd39a); font-size: 0.78rem; transition: opacity 0.2s, transform 0.4s var(--glide); }
+  .applied:not(.on) { opacity: 0; transform: scale(0.85); }
+  .total { display: flex; justify-content: space-between; padding: 0.7rem 0.8rem 0.1rem !important; font-variant-numeric: tabular-nums; }
+  .total span { position: relative; }
+  .total i { position: absolute; inset: -0.2rem -0.45rem; border: 2px solid var(--orange); border-radius: 8px; transition: opacity 0.2s, transform 0.4s var(--glide); }
+  .total i:not(.on) { opacity: 0; transform: scale(1.25); }
+
+  li { display: flex; align-items: center; gap: 0.7rem; padding: 0.36rem 0 !important; }
+  .state, .end { display: grid; }
+  .state > :global(*), .end { grid-area: 1 / 1; }
+  .end { transition: opacity 0.2s, transform 0.4s var(--glide); }
+  li:not(.on) .end { opacity: 0; transform: scale(0.4); }
+  .skip > span { color: var(--soft); }
+  em { margin-left: auto; font-style: normal; font-weight: 400; color: var(--soft); transition: opacity 0.25s; }
+  .fail em { font-weight: 500; color: light-dark(#b0431b, #f0875a); }
   li:not(.on) em { opacity: 0; }
-  .verdict { margin-top: auto !important; color: var(--soft); font-size: 0.88rem; line-height: 1.55; text-wrap: balance; transition: opacity 0.35s; }
+  .verdict { margin-top: 1rem !important; color: var(--soft); font-weight: 400; line-height: 1.5; text-wrap: pretty; transition: opacity 0.35s; }
   .verdict:not(.on) { opacity: 0; }
-  .verdict b {
-    display: block;
-    margin-bottom: 0.35rem;
-    font-family: var(--display);
-    font-size: 1.2rem;
-    font-weight: 400;
-    line-height: 1.3;
-    letter-spacing: -0.02em;
-    color: var(--ink);
-  }
-  @media (max-width: 700px) {
-    .runs { grid-template-columns: 1fr; }
-    .run { padding: 0 0 1.8rem; }
-    .run + .run { padding: 1.6rem 0 0; border: 0; border-top: 1px solid var(--rule); }
-    ol { margin-bottom: 1.4rem !important; }
-  }
+  .verdict b { display: block; font-size: 1rem; font-weight: 500; color: var(--ink); }
+  @media (max-width: 760px) { .runs { grid-template-columns: 1fr; gap: 0.9rem; } }
 </style>
