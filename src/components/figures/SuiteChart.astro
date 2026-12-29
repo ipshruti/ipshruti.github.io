@@ -1,0 +1,64 @@
+---
+// Real numbers from one project: about 200 browser specs to 60, 15 minutes to 9.
+import Figure from './Figure.astro';
+
+const BEFORE = 200, AFTER = 60, MAX = 15;
+const minutes = [{ name: 'Before', value: 15 }, { name: 'After', value: 9 }];
+---
+
+<Figure caption="Business rule checks moved out of the browser and into API tests." pace={700}>
+  <div class="charts">
+    <div>
+      <p class="head">Browser tests</p>
+      <p class="big"><span>around 200</span><svg width="22" height="12" viewBox="0 0 22 12" aria-hidden="true"><path d="M1 6h19M15 1l5 5-5 5"></path></svg><b class="on" data-at="3">60</b></p>
+      <div class="dots" role="img" aria-label="200 squares, one per browser test before. 60 are filled: the tests that stayed.">
+        {Array.from({ length: BEFORE }, (_, i) => (
+          <i class={i < AFTER ? undefined : 'on'} data-at={i < AFTER ? undefined : 1 + Math.floor(((BEFORE - 1 - i) / (BEFORE - AFTER)) * 3)}></i>
+        ))}
+      </div>
+      <p class="legend"><i></i>still in the suite<i class="gone"></i>taken out</p>
+    </div>
+    <div>
+      <p class="head">Pipeline time, in minutes</p>
+      <p class="big"><span>15 min</span><svg width="22" height="12" viewBox="0 0 22 12" aria-hidden="true"><path d="M1 6h19M15 1l5 5-5 5"></path></svg><b class="on" data-at="4">9 min</b></p>
+      <div class="bars" role="img" aria-label="Pipeline time fell from 15 minutes to 9 minutes.">
+        {minutes.map(({ name, value }, i) => (
+          <div class="bar">
+            <span>{name}</span>
+            <div class="track"><div class:list={['fill', name.toLowerCase(), { on: i }]} data-at={i ? 4 : undefined} style={`width:${(value / MAX) * 100}%`}></div></div>
+          </div>
+        ))}
+        <div class="axis">{[0, 5, 10, 15].map((m) => <span style={`left:${(m / MAX) * 100}%`}>{m}</span>)}</div>
+      </div>
+    </div>
+  </div>
+</Figure>
+
+<style>
+  .charts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 2.5rem; padding-right: 0.4rem; }
+  .big { display: flex; align-items: center; gap: 0.7rem; margin: 0.2rem 0 1.1rem !important; font-family: var(--display); font-size: 1.65rem; font-weight: 300; letter-spacing: -0.03em; line-height: 1.3; font-variant-numeric: tabular-nums; }
+  .head { color: var(--soft); }
+  .big span { color: var(--soft); }
+  .big b { font-weight: 300; transition: opacity 0.4s; }
+  .big b:not(.on) { opacity: 0; }
+  .big svg { fill: none; stroke: var(--muted); stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
+  .dots { display: grid; grid-template-columns: repeat(20, minmax(0, 1fr)); gap: 3px; }
+  i { display: block; aspect-ratio: 1; border-radius: 2px; background: var(--blue); }
+  /* A test that was taken out keeps its outline, so all 200 stay countable. */
+  .dots i[data-at], .gone { box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--ink) 26%, transparent); transition: background-color 0.5s; }
+  .dots i[data-at].on, .gone { background: transparent; }
+  .legend { display: flex; align-items: center; gap: 0.45rem; margin-top: 0.8rem !important; font-size: 0.78rem; }
+  .legend i { width: 0.7rem; }
+  .gone { margin-left: 0.7rem; }
+  .bars { display: grid; gap: 0.7rem; margin-top: 0.4rem; }
+  .bar { display: grid; grid-template-columns: 3.2rem minmax(0, 1fr); align-items: center; gap: 0.7rem; }
+  .track { height: 1.6rem; }
+  .fill { height: 100%; border-radius: 0 4px 4px 0; background: var(--blue); transform-origin: left; transition: transform 0.7s ease-out; }
+  .before { background: color-mix(in srgb, var(--ink) 34%, var(--code-bg)); }
+  .fill[data-at]:not(.on) { transform: scaleX(0); }
+  .axis { position: relative; height: 1.6rem; margin-left: 3.9rem; border-top: 1px solid color-mix(in srgb, var(--ink) 24%, transparent); font-size: 0.72rem; font-variant-numeric: tabular-nums; color: var(--soft); }
+  /* Each number sits exactly under its place on the scale. */
+  .axis span { position: absolute; top: 0.4rem; transform: translateX(-50%); }
+  .axis span::before { content: ''; position: absolute; top: -0.4rem; left: 50%; height: 0.3rem; border-left: 1px solid color-mix(in srgb, var(--ink) 40%, transparent); }
+  @media (max-width: 600px) { .charts { grid-template-columns: 1fr; gap: 2rem; } }
+</style>

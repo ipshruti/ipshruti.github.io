@@ -1,0 +1,239 @@
+---
+// Three bug reports go through the agent and a person, and end up in three
+// different places. Drawn twice, wide and tall, so labels stay readable on phones.
+import Figure from './Figure.astro';
+import claude from './logos/claude.svg?url';
+import codex from './logos/codex.svg?url';
+import pi from './logos/pi.svg?url';
+
+const bugs = [
+  { report: 'Pay button does nothing', script: 'Pay button works', answer: ['Yes. Users would', 'notice at once.'] },
+  { report: 'Total ignores discount', script: 'Discount is taken off', answer: ['Yes, but it is', 'only a sum.'] },
+  { report: 'Login page is blank', script: 'Script was broken', answer: ['No. The script', 'never got there.'] },
+];
+const agents = [{ logo: claude, size: 18 }, { logo: codex, size: 26 }, { logo: pi, size: 16 }];
+const places = ['Browser tests', 'API tests', 'Not kept'];
+
+const wide = {
+  id: 'wide', w: 880, h: 400,
+  reports: { x: 0, y: 92, w: 204, h: 216, slot: (i: number) => ({ x: 12, y: 132 + i * 56, w: 180 }) },
+  agent: { x: 372, y: 200 }, person: { x: 552, y: 200 },
+  tools: [{ x: 372, y: 62 }, { x: 372, y: 338 }],
+  toolLines: ['M372 144V82', 'M372 256V318'],
+  place: (i: number) => ({ x: 676, y: 16 + i * 126, w: 204 }),
+  into: (i: number) => [`M192 152H254Q264 152 264 162V190Q264 200 274 200H316`, 'M192 208H254Q264 208 264 204T274 200H316', 'M192 264H254Q264 264 264 254V210Q264 200 274 200H316'][i],
+  net: 'M204 208H254Q264 208 264 204T274 200H316M204 152H254Q264 152 264 162V194M204 264H254Q264 264 264 254V214M428 200H484M620 200H676M648 190V84Q648 74 658 74H676M648 210V316Q648 326 658 326H676M372 144V82M372 256V318',
+  mid: 'M428 200H484',
+  out: (i: number) => ['M620 200H638Q648 200 648 190V84Q648 74 658 74H688', 'M620 200H688', 'M620 200H638Q648 200 648 210V316Q648 326 658 326H688'][i],
+};
+const tall = {
+  id: 'tall', w: 320, h: 786,
+  reports: { x: 40, y: 0, w: 240, h: 212, slot: (i: number) => ({ x: 54, y: 38 + i * 56, w: 212 }) },
+  agent: { x: 160, y: 300 }, person: { x: 160, y: 440 },
+  tools: [{ x: 46, y: 300 }, { x: 274, y: 300 }],
+  toolLines: ['M104 300H90', 'M216 300H230'],
+  place: (i: number) => ({ x: 58, y: 522 + i * 90, w: 262 }),
+  into: () => 'M160 212V244',
+  net: 'M160 212V244M104 300H90M216 300H230M160 356V384M160 496V500Q160 506 150 506H36Q26 506 26 516V740Q26 750 36 750H58M26 570H58M26 660H58',
+  mid: 'M160 356V384',
+  out: (i: number) => `M160 496V500Q160 506 150 506H36Q26 506 26 516V${570 + i * 90 - 10}Q26 ${570 + i * 90} 36 ${570 + i * 90}H70`,
+};
+---
+
+<Figure caption="Three reports, but only one new browser test.">
+  {[wide, tall].map((l) => (
+    <svg class:list={['flow', l.id]} viewBox={`0 0 ${l.w} ${l.h}`} role="img"
+      aria-label="Three bug reports go to a coding agent such as Claude Code, Codex or Pi, which writes a script and records a video. A person then checks each one. The broken pay button becomes a browser test. The wrong total becomes an API test. The third script was broken, so it is not kept.">
+      <defs>
+        <pattern id={`grid-${l.id}`} width="16" height="16" patternUnits="userSpaceOnUse"><circle cx="8" cy="8" r="0.9" class="speck"></circle></pattern>
+      </defs>
+      <rect width={l.w} height={l.h} fill={`url(#grid-${l.id})`}></rect>
+
+      {/* The network is one path so shared stretches keep clean dots; the routes light up over it. */}
+      <path class="net" d={l.net}></path>
+      {bugs.map((_, i) => <path class="line" data-into={i} d={l.into(i)}></path>)}
+      <path class="line" data-mid d={l.mid}></path>
+      {bugs.map((_, i) => <path class="line" data-out={i} d={l.out(i)}></path>)}
+      {l.toolLines.map((d, i) => <path class="line" data-tool-line={i} d={d}></path>)}
+
+      <rect class="panel" x={l.reports.x} y={l.reports.y} width={l.reports.w} height={l.reports.h} rx="8"></rect>
+      <text class="head" x={l.reports.x + l.reports.w / 2} y={l.reports.y + 25}>Bug reports</text>
+      {bugs.map((bug, i) => {
+        const s = l.reports.slot(i);
+        return (
+          <g class="report sent" data-report={i}>
+            <rect x={s.x} y={s.y} width={s.w} height="40" rx="5"></rect>
+            <text x={s.x + s.w / 2} y={s.y + 25}>{bug.report}</text>
+          </g>
+        );
+      })}
+
+      {['Writes a script', 'Records a video'].map((label, i) => {
+        const t = l.tools[i], small = l.id === 'tall';
+        return (
+          <g class="tool" data-tool={i}>
+            <rect x={t.x - (small ? 45 : 66)} y={t.y - (small ? 27 : 20)} width={small ? 90 : 132} height={small ? 54 : 40} rx="5"></rect>
+            {small
+              ? label.split(/ (?=a )/).map((part, n) => <text x={t.x} y={t.y - 4 + n * 18}>{part}</text>)
+              : <text x={t.x} y={t.y + 5}>{label}</text>}
+          </g>
+        );
+      })}
+
+      <g class="agent" data-agent>
+        <rect x={l.agent.x - 56} y={l.agent.y - 56} width="112" height="112" rx="10"></rect>
+        <text class="who" x={l.agent.x} y={l.agent.y - 20}>Agent</text>
+        <text x={l.agent.x} y={l.agent.y}>runs in CI</text>
+        {agents.map(({ logo, size }, i) => {
+          const cx = l.agent.x + (i - 1) * 33, cy = l.agent.y + 28;
+          return (
+            <>
+              <rect class="app" x={cx - 13} y={cy - 13} width="26" height="26" rx="5"></rect>
+              <image href={logo} x={cx - size / 2} y={cy - size / 2} width={size} height={size}></image>
+            </>
+          );
+        })}
+      </g>
+
+      <g class="person" data-person>
+        <rect x={l.person.x - 68} y={l.person.y - 56} width="136" height="112" rx="10"></rect>
+        <text class="who" x={l.person.x} y={l.person.y - 24}>A person</text>
+        <g class="ask"><text x={l.person.x} y={l.person.y + 8}>Is it the bug?</text><text x={l.person.x} y={l.person.y + 27}>Worth keeping?</text></g>
+        {bugs.map((bug, i) => (
+          <g class="answer" data-answer={i}>{bug.answer.map((part, n) => <text x={l.person.x} y={l.person.y + 8 + n * 19}>{part}</text>)}</g>
+        ))}
+      </g>
+
+      {places.map((name, i) => {
+        const p = l.place(i), slim = l.id === 'tall';
+        return (
+          <g>
+            <rect class="panel" x={p.x} y={p.y} width={p.w} height={slim ? 80 : 92} rx="8"></rect>
+            <text class="head" x={p.x + p.w / 2} y={p.y + (slim ? 19 : 25)}>{name}</text>
+            <rect class="slot" x={p.x + 12} y={p.y + (slim ? 28 : 38)} width={p.w - 24} height="40" rx="5"></rect>
+            <g class:list={['landed', 'in', { kept: i < 2 }]} data-landed={i}>
+              <rect x={p.x + 12} y={p.y + (slim ? 28 : 38)} width={p.w - 24} height="40" rx="5"></rect>
+              <text x={p.x + p.w / 2} y={p.y + (slim ? 53 : 63)}>{bugs[i].script}</text>
+            </g>
+          </g>
+        );
+      })}
+
+      <g class="chip" data-chip><rect x="-14" y="-10" width="28" height="20" rx="4"></rect><path d="M-7 -3H7M-7 3H3"></path></g>
+    </svg>
+  ))}
+</Figure>
+
+<script>
+  const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
+  const ease = (t: number) => (t < 0.5 ? 2 * t * t : 1 - (2 - 2 * t) ** 2 / 2);
+
+  for (const first of document.querySelectorAll('.flow.wide')) {
+    const fig = first.closest<HTMLElement>('.fig')!;
+    const svgs = [...fig.querySelectorAll<SVGSVGElement>('.flow')];
+    let run = 0;
+
+    const reset = () => {
+      run++;
+      for (const el of fig.querySelectorAll('.live, .in, .sent, .moving')) el.classList.remove('live', 'in', 'sent', 'moving');
+    };
+    fig.addEventListener('fig:rewind', reset);
+
+    fig.addEventListener('fig:play', async () => {
+      const me = ++run;
+      const each = (sel: string, on: boolean, name = 'live') => {
+        for (const el of fig.querySelectorAll(sel)) el.classList.toggle(name, on);
+      };
+      // Both drawings move together, so a resize or rotation never shows a stale one.
+      const travel = async (sel: string, ms: number) => {
+        each(sel, true);
+        const legs = svgs.map((svg) => {
+          const path = svg.querySelector<SVGPathElement>(sel)!;
+          return { path, length: path.getTotalLength(), chip: svg.querySelector<SVGGElement>('[data-chip]')! };
+        });
+        const start = performance.now();
+        for (let t = 0; t < 1 && me === run; ) {
+          t = Math.min(1, (performance.now() - start) / ms);
+          for (const { path, length, chip } of legs) {
+            const p = path.getPointAtLength(length * ease(t));
+            chip.setAttribute('transform', `translate(${p.x} ${p.y})`);
+            chip.classList.add('moving');
+          }
+          await new Promise(requestAnimationFrame);
+        }
+        if (me !== run) return;
+        each(sel, false);
+        each('[data-chip]', false, 'moving');
+      };
+
+      await wait(500);
+      for (let i = 0; i < 3; i++) {
+        const steps: (() => unknown)[] = [
+          () => each(`[data-report="${i}"]`, true, 'sent'),
+          () => travel(`[data-into="${i}"]`, 750),
+          () => (each('[data-agent]', true), each('[data-tool="0"], [data-tool-line="0"]', true), wait(750)),
+          () => (each('[data-tool="0"], [data-tool-line="0"]', false), each('[data-tool="1"], [data-tool-line="1"]', true), wait(750)),
+          () => (each('[data-tool="1"], [data-tool-line="1"], [data-agent]', false), travel('[data-mid]', 450)),
+          () => (each(`[data-person], [data-answer="${i}"]`, true), wait(1700)),
+          () => travel(`[data-out="${i}"]`, 750),
+          () => (each(`[data-person], [data-answer="${i}"]`, false), each(`[data-landed="${i}"]`, true, 'in'), wait(550)),
+        ];
+        for (const step of steps) {
+          if (me !== run) return;
+          await step();
+        }
+      }
+    });
+  }
+</script>
+
+<style>
+  .flow { display: block; width: 100%; height: auto; font: 400 14px var(--sans); }
+  .tall { display: none; }
+  text { text-anchor: middle; fill: var(--ink); }
+  .speck { fill: color-mix(in srgb, var(--ink) 15%, transparent); }
+  .panel { fill: color-mix(in srgb, var(--ink) 7%, var(--code-bg)); }
+  .head { fill: var(--soft); }
+  .who { font-size: 17px; font-weight: 500; }
+  .net, .line { fill: none; stroke-width: 1.5; stroke-dasharray: 3 4; }
+  .net { stroke: color-mix(in srgb, var(--ink) 38%, transparent); }
+  .line { stroke: var(--blue); stroke-width: 2.5; stroke-dasharray: none; opacity: 0; transition: opacity 0.25s; }
+  .line.live { opacity: 1; }
+
+  .report rect { fill: var(--orange); stroke: var(--orange); transition: fill 0.3s, stroke 0.3s; }
+  .report text { fill: light-dark(#fff, #161514); font-weight: 500; transition: fill 0.3s; }
+  /* A report that has left keeps a dashed outline where it was. */
+  .report.sent rect { fill: transparent; stroke: color-mix(in srgb, var(--ink) 40%, transparent); stroke-dasharray: 4 4; }
+  .report.sent text { fill: var(--soft); font-weight: 400; }
+
+  .tool rect, .person rect { fill: var(--card); stroke: color-mix(in srgb, var(--ink) 26%, transparent); transition: fill 0.25s, stroke 0.25s; }
+  .tool text { transition: fill 0.25s; }
+  .tool.live rect { fill: var(--blue); stroke: var(--blue); }
+  .tool.live text { fill: var(--on-colour); }
+  .agent rect { fill: var(--blue); stroke: transparent; stroke-width: 5; transition: stroke 0.25s; }
+  .agent { color: var(--on-colour); }
+  .agent text { fill: currentColor; }
+  .agent .app { fill: #fff; stroke: none; }
+  .agent.live rect:not(.app) { stroke: color-mix(in srgb, var(--blue) 38%, transparent); }
+  .person.live rect { stroke: var(--blue); stroke-width: 2; }
+  .ask, .answer { transition: opacity 0.25s; }
+  .answer, .person.live .ask { opacity: 0; }
+  .answer.live { opacity: 1; }
+
+  .slot { fill: none; stroke: color-mix(in srgb, var(--ink) 34%, transparent); stroke-dasharray: 4 4; }
+  .landed { transform-box: fill-box; transform-origin: center; transition: opacity 0.25s, transform 0.3s ease-out; }
+  .landed:not(.in) { opacity: 0; transform: scale(0.92); }
+  .landed rect { fill: var(--card); stroke: color-mix(in srgb, var(--ink) 34%, transparent); }
+  .landed.kept rect { fill: var(--blue); stroke: var(--blue); }
+  .landed.kept text { fill: var(--on-colour); font-weight: 500; }
+
+  .chip { opacity: 0; }
+  .chip.moving { opacity: 1; }
+  .chip rect { fill: var(--orange); }
+  .chip path { fill: none; stroke: var(--on-colour); stroke-width: 1.8; stroke-linecap: round; }
+
+  @media (max-width: 760px) {
+    .wide { display: none; }
+    .tall { display: block; max-width: 360px; margin: 0 auto; }
+  }
+</style>

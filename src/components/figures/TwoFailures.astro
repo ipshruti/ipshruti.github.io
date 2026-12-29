@@ -1,0 +1,83 @@
+---
+// The same red result from two scripts: one is broken, one found the bug.
+import Figure from './Figure.astro';
+
+const runs = [
+  {
+    name: 'Script A',
+    steps: [['Open the basket', 'pass'], ['Type the code SAVE10', 'fail'], ['See “SAVE10 applied”', 'skip'], ['Total is £45.00', 'skip']],
+    verdict: 'Not a reproduction',
+    why: 'It never found the discount box, so it never got to the total.',
+  },
+  {
+    name: 'Script B',
+    steps: [['Open the basket', 'pass'], ['Type the code SAVE10', 'pass'], ['See “SAVE10 applied”', 'pass'], ['Total is £45.00', 'fail']],
+    verdict: 'This is the bug',
+    why: 'Every step worked until the total, which stayed at £50.00.',
+  },
+] as const;
+const words = { pass: 'passed', fail: 'failed', skip: 'never ran' };
+---
+
+<Figure caption="Both scripts fail. Only one has proved anything." pace={800}>
+  <div class="runs">
+    {runs.map((run) => (
+      <div class="run">
+        <p class="name">{run.name}</p>
+        <ol>
+          {run.steps.map(([label, state], i) => (
+            <li class:list={[state, 'on']} data-at={i + 1}>
+              <svg width="18" height="18" viewBox="0 0 16 16" aria-hidden="true">
+                <circle class="ring" cx="8" cy="8" r="7"></circle>
+                {state === 'pass' && <path d="M4.6 8.3l2.3 2.3 4.5-5"></path>}
+                {state === 'fail' && <path d="M5.3 5.3l5.4 5.4M10.7 5.3l-5.4 5.4"></path>}
+              </svg>
+              <span>{label}</span>
+              <em class={state === 'fail' ? undefined : 'unseen'}>{words[state]}</em>
+            </li>
+          ))}
+        </ol>
+        <p class="verdict on" data-at="5"><b>{run.verdict}</b>{run.why}</p>
+      </div>
+    ))}
+  </div>
+</Figure>
+
+<style>
+  .runs { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); padding: 0.4rem 0 0.6rem; }
+  .run { display: flex; flex-direction: column; padding-right: 2.4rem; }
+  .run + .run { padding: 0 0 0 2.4rem; border-left: 1px solid var(--rule); }
+  .name { color: var(--soft); }
+  ol { margin: 0.9rem 0 2rem !important; font-family: var(--display); font-size: 0.95rem; }
+  li { display: flex; align-items: center; gap: 0.85rem; padding: 0.42rem 0; }
+  .skip span { color: var(--soft); }
+  em { font: 500 0.82rem var(--sans); color: light-dark(#a94f20, #e58f58); }
+  /* The icon says it on screen; the word is there for screen readers. */
+  .unseen { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  svg { flex: none; fill: none; stroke: var(--on-colour); stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+  .ring { stroke: none; }
+  .pass .ring { fill: var(--blue); }
+  .fail .ring { fill: var(--orange); }
+  .skip .ring { stroke: var(--muted); stroke-width: 1.2; stroke-dasharray: 2.4 2.6; }
+  li svg, em { transition: opacity 0.25s, transform 0.25s; }
+  li:not(.on) svg { opacity: 0; transform: scale(0.6); }
+  li:not(.on) em { opacity: 0; }
+  .verdict { margin-top: auto !important; color: var(--soft); font-size: 0.88rem; line-height: 1.55; text-wrap: balance; transition: opacity 0.35s; }
+  .verdict:not(.on) { opacity: 0; }
+  .verdict b {
+    display: block;
+    margin-bottom: 0.35rem;
+    font-family: var(--display);
+    font-size: 1.2rem;
+    font-weight: 400;
+    line-height: 1.3;
+    letter-spacing: -0.02em;
+    color: var(--ink);
+  }
+  @media (max-width: 700px) {
+    .runs { grid-template-columns: 1fr; }
+    .run { padding: 0 0 1.8rem; }
+    .run + .run { padding: 1.6rem 0 0; border: 0; border-top: 1px solid var(--rule); }
+    ol { margin-bottom: 1.4rem !important; }
+  }
+</style>

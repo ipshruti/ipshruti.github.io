@@ -1,0 +1,86 @@
+---
+title: From bug report to regression test
+description: How an agent can turn a bug report into a Playwright test, why a failing script is not proof, and which tests are worth keeping.
+date: 2026-12-01
+tags: [testing, playwright, automation]
+---
+
+import BugFlow from '../../components/figures/BugFlow.astro';
+import TwoFailures from '../../components/figures/TwoFailures.astro';
+import SuiteChart from '../../components/figures/SuiteChart.astro';
+
+A bug report is a claim: do this, and that goes wrong. Before anyone fixes it, someone has to check that the claim is true. That means finding the right account, guessing the missing step, and trying again on a different screen size.
+
+Then the bug is fixed, the ticket is closed, and the steps that proved it are thrown away. If the bug comes back, someone does all of it again.
+
+This year I built an agent that runs in CI and keeps those steps. It does three things:
+
+1. It reads the bug report and reproduces it as a Playwright script.
+2. It posts a video of the bug to the ticket.
+3. Once the reproduction is confirmed, the script becomes a regression test.
+
+<BugFlow />
+
+The video is there so that nobody has to read code to see the problem. The rest of this post is about step 3, because "confirmed" is doing a lot of work in that sentence.
+
+## A failing script is not a reproduction
+
+This is the trap. The agent writes a script, the script fails, and it looks like success. But a script can fail for many reasons:
+
+- the locator is wrong;
+- the test account has no data;
+- the page was still loading;
+- the environment is down.
+
+None of those is the bug. A reproduction has to fail **for the reason in the report**. If the report says "the total ignores the discount", the script must reach the basket, apply the discount and fail on the total. If it fails at login, it has proved nothing.
+
+<TwoFailures />
+
+So a good reproduction checks two things, not one:
+
+```ts
+test('discount is taken off the basket total', async ({ page }) => {
+  await page.goto('/basket');
+  await page.getByLabel('Discount code').fill('SAVE10');
+  await page.getByRole('button', { name: 'Apply' }).click();
+
+  // We got far enough for the next line to mean something
+  await expect(page.getByText('SAVE10 applied')).toBeVisible();
+
+  // The bug: the total stays at £50.00
+  await expect(page.getByTestId('total')).toHaveText('£45.00');
+});
+```
+
+The first assertion shows the script reached the right place. The second one is the bug. If the first fails, the script is broken. If only the second fails, you have a reproduction.
+
+The same script then proves the fix. It failed for the right reason before, and it passes now.
+
+## Not every bug deserves an end-to-end test
+
+It is tempting to keep every script the agent writes. That is how a suite becomes slow, and a slow suite is one people learn to ignore.
+
+On the same project I worked in the other direction. I cut an end-to-end suite from around 200 specs to 60 by moving business rule checks into API tests. The pipeline went from 15 minutes to 9.
+
+<SuiteChart />
+
+An agent that adds a browser test for every bug would slowly undo that.
+
+So there are three questions to ask before a reproduction joins the suite:
+
+- **Would it hurt if this came back?** If not, fix it and move on.
+- **Can a lower level catch it?** The discount bug above is a sum, so an API test should own it. The browser script did its job by proving the bug.
+- **Does another test already cover this path?** Then add an assertion there instead.
+
+An agent can write the test. Whether it is worth running on every change, for years, is a judgement about risk, and that stays with a person.
+
+## You can start without an agent
+
+Most of the value is in the habit, not the tool:
+
+1. Ask for steps, expected result and actual result in every bug report. An agent cannot fill those gaps reliably, and a person should not have to.
+2. Prove the bug with a script before fixing it, and check that it fails for the right reason.
+3. Watch the same script pass after the fix.
+4. Choose the cheapest level that would catch it next time, and keep the test there.
+
+Then automate the first draft. Finding bugs faster only helps if they stay fixed.

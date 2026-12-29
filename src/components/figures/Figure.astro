@@ -1,0 +1,119 @@
+---
+// Shell for an explainer figure: content, a caption and a replay button.
+// It plays once when scrolled into view, then only on request. Elements marked
+// data-at="n" appear at step n. The server renders the finished state, so the
+// figure still reads correctly without JavaScript or with reduced motion.
+interface Props {
+  caption: string;
+  /** Milliseconds between steps. */
+  pace?: number;
+}
+const { caption, pace = 900 } = Astro.props;
+---
+
+<figure class="fig" data-pace={pace}>
+  <slot />
+  <figcaption>
+    <span>{caption}</span>
+    <button type="button">
+      <svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true"><path d="M2.5 1.2v9.6L10.5 6z" fill="currentColor"></path></svg>
+      Play
+    </button>
+  </figcaption>
+</figure>
+
+<script>
+  const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  for (const fig of document.querySelectorAll<HTMLElement>('.fig')) {
+    const parts = [...fig.querySelectorAll<HTMLElement>('[data-at]')];
+    const last = Math.max(0, ...parts.map((p) => Number(p.dataset.at)));
+    const pace = Number(fig.dataset.pace);
+    let timer = 0;
+
+    const show = (step: number) => {
+      for (const p of parts) p.classList.toggle('on', Number(p.dataset.at) <= step);
+    };
+    const rewind = () => {
+      clearTimeout(timer);
+      fig.classList.add('rewind');
+      show(0);
+      fig.dispatchEvent(new Event('fig:rewind'));
+      void fig.offsetWidth; // apply the reset before transitions come back
+      fig.classList.remove('rewind');
+    };
+    const play = () => {
+      rewind();
+      fig.dispatchEvent(new Event('fig:play'));
+      let step = 0;
+      const next = () => {
+        show(++step);
+        if (step < last) timer = window.setTimeout(next, pace);
+      };
+      if (last) timer = window.setTimeout(next, 450);
+    };
+
+    fig.querySelector('button')!.addEventListener('click', play);
+    if (still) continue;
+    rewind();
+    const seen = new IntersectionObserver(([entry]) => {
+      if (!entry.isIntersecting) return;
+      seen.disconnect();
+      play();
+    }, { rootMargin: '-30% 0px -30% 0px' });
+    seen.observe(fig);
+  }
+</script>
+
+<style is:global>
+  .fig {
+    --blue: light-dark(#4a5fa8, #7f93dc);
+    --orange: light-dark(#c4622d, #d9793f);
+    --on-colour: light-dark(#ffffff, #161514);
+    --card: light-dark(#fffdf9, #262422);
+    --soft: color-mix(in srgb, var(--ink) 74%, var(--bg));
+    margin: 2.25em 0;
+    padding: 1.6rem 1.5rem 1.1rem;
+    border-radius: 6px;
+    background: var(--code-bg);
+    font-family: var(--sans);
+    font-size: 0.85rem;
+    line-height: 1.45;
+  }
+  .prose .fig :is(p, ul, ol) { margin: 0; padding: 0; list-style: none; }
+  .fig figcaption {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 1.5rem;
+    margin-top: 1.4rem;
+    padding-top: 0.9rem;
+    border-top: 1px solid var(--rule);
+    font-family: var(--display);
+    font-size: 0.82rem;
+    line-height: 1.6;
+    color: var(--soft);
+  }
+  .fig button {
+    flex: none;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    padding: 0.5rem 0.95rem;
+    border: 1px solid color-mix(in srgb, var(--ink) 28%, transparent);
+    border-radius: 6px;
+    background: var(--card);
+    color: var(--ink);
+    font: 500 0.82rem/1.2 var(--sans);
+    cursor: pointer;
+    transition: border-color 0.15s, background-color 0.15s;
+  }
+  .fig button:hover { border-color: var(--ink); background: var(--bg); }
+  .fig button:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+  .fig.rewind * { transition: none !important; }
+  @media (prefers-reduced-motion: reduce) { .fig * { transition: none !important; } }
+  @media (max-width: 600px) {
+    .fig { padding: 1.2rem 1rem 1rem; }
+    .fig figcaption { gap: 1rem; }
+  }
+</style>
