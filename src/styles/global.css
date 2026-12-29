@@ -204,6 +204,8 @@ body { overflow-x: clip; }
   display: flex;
   justify-content: space-between;
 }
+/* Fira Sans draws this sign small and high; set it level with the capitals. */
+.copyright { position: relative; top: 0.06em; }
 .site-footer a { text-decoration: none; }
 .site-footer a:hover { color: var(--ink); }
 

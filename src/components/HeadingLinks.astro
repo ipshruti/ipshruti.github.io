@@ -1,0 +1,59 @@
+---
+// Adds a link icon to every heading in a post, so a section can be shared.
+// The ids themselves are in the page already, so links work without JavaScript.
+---
+
+<script>
+  const icon = (paths: string) =>
+    `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${paths}</svg>`;
+  const LINK = icon('<path d="M10 13a5 5 0 0 0 7.5.5l3-3a5 5 0 0 0-7-7l-1.7 1.7"/><path d="M14 11a5 5 0 0 0-7.5-.5l-3 3a5 5 0 0 0 7 7l1.7-1.7"/>');
+  const DONE = icon('<path d="M20 6 9 17l-5-5"/>');
+
+  for (const heading of document.querySelectorAll<HTMLElement>('.prose :is(h2, h3, h4)[id]')) {
+    const label = `Copy link to “${heading.textContent}”`;
+    const link = document.createElement('a');
+    link.className = 'heading-link';
+    link.href = `#${heading.id}`;
+    link.setAttribute('aria-label', label);
+    link.innerHTML = LINK;
+    let timer = 0;
+    // The browser still follows the link, so the address bar shows it too.
+    link.addEventListener('click', async () => {
+      try {
+        await navigator.clipboard.writeText(link.href);
+      } catch {
+        return;
+      }
+      link.innerHTML = DONE;
+      link.setAttribute('aria-label', 'Link copied');
+      clearTimeout(timer);
+      timer = window.setTimeout(() => {
+        link.innerHTML = LINK;
+        link.setAttribute('aria-label', label);
+      }, 1500);
+    });
+    heading.append(link);
+  }
+</script>
+
+<style is:global>
+  .prose :is(h2, h3, h4)[id] { scroll-margin-top: 1.5rem; }
+  .heading-link {
+    display: inline-grid;
+    place-items: center;
+    width: 1.8rem;
+    height: 1.8rem;
+    margin: -0.4rem 0 -0.4rem 0.25rem;
+    vertical-align: middle;
+    border-radius: 4px;
+    color: var(--muted);
+    opacity: 0;
+    transition: opacity 0.15s, color 0.15s;
+  }
+  :is(h2, h3, h4):hover > .heading-link,
+  .heading-link:focus-visible { opacity: 1; }
+  .heading-link:hover { color: var(--ink); }
+  .heading-link:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+  /* Touch screens have no hover: always show it. */
+  @media (hover: none) { .heading-link { opacity: 1; } }
+</style>
